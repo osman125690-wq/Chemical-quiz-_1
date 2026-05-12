@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nursing Exam - Oss_l</title>
+    <style>
+        :root {
+            --primary-blue: #1a2634;
+            --card-blue: #243447;
+            --accent-blue: #3498db;
+            --text-light: #e1e8ed;
+            --success-green: #2ecc71;
+            --danger-red: #e74c3c;
+        }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--primary-blue);
+            color: var(--text-light);
+            margin: 0; padding: 0;
+            display: flex; justify-content: center;
+            min-height: 100vh;
+            position: relative;
+        }
+        /* العلامة المائية Oss_l في الخلفية */
+        body::before {
+            content: "Oss_l";
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 15vw;
+            color: rgba(255, 255, 255, 0.03);
+            z-index: -1;
+            pointer-events: none;
+        }
+        .app-container {
+            width: 100%; max-width: 650px;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            background: var(--card-blue);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        .header h1 { margin: 0; font-size: 1.6rem; color: var(--accent-blue); }
+        
+        /* واجهة اختيار الأقسام */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .menu-item {
+            background: var(--card-blue);
+            padding: 50px 20px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 1px solid #3e5871;
+        }
+        .menu-item:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-blue);
+            background: #2c3e50;
+        }
+        .menu-item span { font-size: 2.5rem; display: block; margin-bottom: 10px; }
+
+        /* منطقة الأسئلة */
+        .quiz-card {
+            background: var(--card-blue);
+            padding: 25px;
+            border-radius: 15px;
+            display: none;
+        }
+        .q-header {
+            display: flex; justify-content: space-between;
+            color: #8899a6; font-size: 0.9rem; margin-bottom: 15px;
+        }
+        .q-text {
+            font-size: 1.2rem; line-height: 1.6; margin-bottom: 25px;
+            text-align: left; direction: ltr; color: #fff;
+        }
+        .options-list { display: grid; gap: 12px; }
+        .opt-btn {
+            padding: 15px; border: 1px solid #3e5871; border-radius: 10px;
+            background: #2c3e50; color: var(--text-light);
+            cursor: pointer; text-align: left; transition: 0.2s; font-size: 1rem;
+        }
+        .opt-btn:hover:not(:disabled) { border-color: var(--accent-blue); }
+        .correct { background: var(--success-green) !important; color: white; border-color: #27ae60 !important; }
+        .wrong { background: var(--danger-red) !important; color: white; border-color: #c0392b !important; }
+
+        .footer-nav {
+            margin-top: 25px; display: flex; justify-content: flex-end;
+        }
+        #next-btn {
+            background: var(--accent-blue); color: white; border: none;
+            padding: 12px 30px; border-radius: 8px; cursor: pointer; display: none;
+        }
+
+        /* شاشة النتيجة */
+        .result-screen {
+            text-align: center; background: var(--card-blue);
+            padding: 50px 20px; border-radius: 15px; display: none;
+        }
+        .score-circle {
+            font-size: 4rem; color: var(--success-green); font-weight: bold; margin: 20px 0;
+        }
+        .congrats-text { font-size: 1.8rem; color: #f1c40f; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1>Nursing Exam Bank (Oss_l)</h1>
+    </div>
+
+    <div id="main-menu" class="menu-grid">
+        <div class="menu-item" onclick="startQuiz('mcq')">
+            <span>📝</span>
+            <h3>MCQ Questions</h3>
+            <p>43 Questions</p>
+        </div>
+        <div class="menu-item" onclick="startQuiz('tf')">
+            <span>✔️</span>
+            <h3>True/False</h3>
+            <p>12 Questions</p>
+        </div>
+    </div>
+
+    <div id="quiz-screen" class="quiz-card">
+        <div class="q-header">
+            <span id="progress-info"></span>
+            <span id="score-info">Score: 0</span>
+        </div>
+        <div id="q-text" class="q-text"></div>
+        <div id="options-box" class="options-list"></div>
+        <div class="footer-nav">
+            <button id="next-btn" onclick="nextQuestion()">Next Question</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="result-screen">
+        <h2>Quiz Completed!</h2>
+        <div id="score-display" class="score-circle">0</div>
+        <div id="percent-display" style="font-size: 1.5rem; margin-bottom: 20px;"></div>
+        <div id="congrats-msg" class="congrats-text"></div>
+        <button onclick="location.reload()" style="margin-top:30px; padding:10px 30px; cursor:pointer; background:var(--accent-blue); color:white; border:none; border-radius:5px;">Back to Menu</button>
+    </div>
+</div>
+
+<script>
+    [cite_start]// الأسئلة الـ 43 والـ 12 صح وغلط [cite: 1-42]
+    const mcqQuestions = [
+        { q: "Lactose is a disaccharide of which of the following sugar units?", options: ["Glucose and fructose", "Glucose and galactose", "Glucose and sucrose", "Glucose and ribose"], a: "Glucose and galactose" },
+        { q: "Which of the following is an example of Monosaccharide?", options: ["Sucrose", "Galactose", "Lactose", "Maltose"], a: "Galactose" },
+        { q: "In which form is glucose stored in plants?", options: ["Glycogen", "Starch", "Dextrin", "Cellulose"], a: "Starch" },
+        { q: "Which of the following is an essential amino acid?", options: ["Cysteine", "Alanine", "Phenylalanine"], a: "Phenylalanine" },
+        { q: "Which of the following an example of disaccharide?", options: ["Glucose", "Fructose", "Maltose"], a: "Maltose" },
+        { q: "In Which of the following forms, glucose is stored in liver?", options: ["Glycogen", "Starch", "Cellulose", "cellobiose"], a: "Glycogen" },
+        { q: "Which of the following carbohydrates is a triose?", options: ["Glucose", "Ribose", "Glyceraldehyde", "deoxyribose"], a: "Glyceraldehyde" },
+        { q: "Essential nutrient during early pregnancy to prevent birth defects?", options: ["Thiamin", "Folic acid", "Vitamin C", "Vitamin E"], a: "Folic acid" },
+        { q: "Which of the following vitamin helps in blood clotting?", options: ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin K"], a: "Vitamin K" },
+        { q: "Leading cause of blindness in children worldwide?", options: ["Glaucoma", "Cataracts", "Colour blindness", "Vitamin A deficiency"], a: "Vitamin A deficiency" },
+        { q: "Which vitamin deficiency causes Beriberi?", options: ["Vitamin B1", "Vitamin B2", "Vitamin B6", "Vitamin B12"], a: "Vitamin B1" },
+        { q: "Who is most likely to develop scurvy?", options: ["Pregnant woman", "Malnourished child", "Long-time alcoholic", "Anorexia patient"], a: "Long-time alcoholic" },
+        { q: "All the following are reducing sugars except:", options: ["Maltose", "Lactose", "Sucrose", "None"], a: "Sucrose" },
+        { q: "Disaccharide formed of two glucose units is:", options: ["Lactose", "Maltose", "Sucrose", "Amylose"], a: "Maltose" },
+        { q: "Milk sugar is:", options: ["Sucrose", "Maltose", "Cellobiose", "Lactose"], a: "Lactose" },
+        { q: "Cane sugar is:", options: ["Maltose", "Cellobiose", "Lactose", "Sucrose"], a: "Sucrose" },
+        { q: "Starch is an example of:", options: ["Galactosans", "Fructosans", "Mannosans", "Glucosans"], a: "Glucosans" },
+        { q: "Cellulose is an example of:", options: ["Animal Structure", "Plant Structure", "Animal Nutrient", "Plant Nutrient"], a: "Plant Structure" },
+        { q: "Which of the following is essential fatty acid?", options: ["Stearic acid", "Palmitic acid", "Folic acid", "Linoleic acid"], a: "Linoleic acid" },
+        { q: "General formula of carbohydrates?", options: ["{C4H2O}n", "{C6H2O}n", "{CH2O}n", "{C2H2O}n"], a: "{CH2O}n" },
+        { q: "Smallest carbohydrate (triose)?", options: ["Ribose", "Glucose", "Glyceraldehyde", "Erythrose"], a: "Glyceraldehyde" },
+        { q: "Which of the following is a reducing sugar?", options: ["Dihydroxyacetone", "Erythrulose", "Glucose", "All of the above"], a: "All of the above" },
+        { q: "The aldose sugar is:", options: ["Glyceraldehyde", "Ribulose", "Erythrulose", "Dihydroxyacetone"], a: "Glyceraldehyde" },
+        { q: "A carbohydrate found only in milk is:", options: ["Glucose", "Galactose", "Lactose", "Maltose"], a: "Lactose" },
+        { q: "A carbohydrate reserved in human body is:", options: ["Starch", "Glucose", "Glycogen", "Inulin"], a: "Glycogen" },
+        { q: "Which of these is not a lipid?", options: ["Fats", "Oils", "Proteins", "Waxes"], a: "Proteins" },
+        { q: "Rancidity of lipids is because of:", options: ["Reduction", "Hydrogenation", "Dehydrogenation", "Oxidation"], a: "Oxidation" },
+        { q: "Aromatic amino acid in nature?", options: ["Methionine", "Isoleucine", "Arginine", "Tyrosine"], a: "Tyrosine" },
+        { q: "Which of the following is a neutral amino acid?", options: ["Histidine", "Lysine", "Arginine", "Glycine"], a: "Glycine" },
+        { q: "Cystiene is a ------- amino acid.", options: ["Acidic", "Essential", "Aromatic", "Sulfur-containing"], a: "Sulfur-containing" },
+        { q: "Incorrect regarding tryptophan:", options: ["Essential", "Basic", "Aromatic side chain", "Non-polar"], a: "Basic" },
+        { q: "How many amino acids are synthesized by our bodies?", options: ["10", "20", "30", "40"], a: "10" },
+        { q: "Amino acids not synthesized by the body are:", options: ["Essential", "Non-Essential", "Simple", "Complex"], a: "Essential" },
+        { q: "The human body can synthesize only:", options: ["12", "10", "15", "5"], a: "10" },
+        { q: "Amino acid not necessary to be taken in diet?", options: ["Histidine", "Threonine", "Serine", "Lysine"], a: "Serine" },
+        { q: "Out of these, the acidic amino acids are:", options: ["Arginine/Glutamate", "Aspartate/Asparagine", "Aspartate/Lysine", "Aspartate/Glutamate"], a: "Aspartate/Glutamate" },
+        { q: "Amino acid that has to be supplemented in diet?", options: ["Phenylalanine", "Cysteine", "Glutamine", "Asparagine"], a: "Phenylalanine" },
+        { q: "Amino acid considered as ketogenic and glucogenic?", options: ["Leucine", "Lysine", "Isoleucine", "Histidine"], a: "Isoleucine" },
+        { q: "Sulfur-containing amino acid?", options: ["Methionine", "Valine", "Glycine", "Lysine"], a: "Methionine" },
+        { q: "Basic amino acids include:", options: ["Phenylalanine", "Glycine", "Arginine", "Histidine"], a: "Arginine" },
+        { q: "Type of amino acid metabolizable in human body?", options: ["L-amino acid", "O-amino acid", "I-amino acid", "d-amino acid"], a: "L-amino acid" },
+        { q: "Vitamin functions as hormone and visual pigment?", options: ["Thiamine", "Retinal", "Riboflavin", "Folic acid"], a: "Retinal" },
+        { q: "Essential for growth and bone/teeth formation?", options: ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin K"], a: "Vitamin A" }
+    ];
+
+    const tfQuestions = [
+        { q: "Glutamic acid is essential amino acid.", options: ["TRUE", "FALSE"], a: "FALSE" },
+        { q: "Glucose is one of the tetroses.", options: ["TRUE", "FALSE"], a: "FALSE" },
+        { q: "Glyceraldehyde is one of the trioses.", options: ["TRUE", "FALSE"], a: "TRUE" },
+        { q: "Ribose is trioses mononosaccharide.", options: ["TRUE", "FALSE"], a: "FALSE" },
+        { q: "Vit A is essential for normal growth.", options: ["TRUE", "FALSE"], a: "TRUE" },
+        { q: "Sucrose is reducing sugar.", options: ["TRUE", "FALSE"], a: "FALSE" },
+        { q: "Deficiency of Vitamin A cause xerophthalmia.", options: ["TRUE", "FALSE"], a: "TRUE" },
+        { q: "Glycogen is structural polysaccharide in plants.", options: ["TRUE", "FALSE"], a: "FALSE" },
+        { q: "Vitamin K essential in blood clotting.", options: ["TRUE", "FALSE"], a: "TRUE" },
+        { q: "Deficiency of Thiamin cause Beriberi.", options: ["TRUE", "FALSE"], a: "TRUE" },
+        { q: "Calcium isn't needed for neuro transmitters.", options: ["TRUE", "FALSE"], a: "FALSE" },
+        { q: "Iron is a constituent of haemoglobin.", options: ["TRUE", "FALSE"], a: "TRUE" }
+    ];
+
+    let currentSet = [];
+    let idx = 0;
+    let score = 0;
+
+    function shuffle(arr) {
+        return arr.sort(() => Math.random() - 0.5);
+    }
+
+    function startQuiz(type) {
+        document.getElementById('main-menu').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        currentSet = type === 'mcq' ? shuffle([...mcqQuestions]) : shuffle([...tfQuestions]);
+        idx = 0; score = 0;
+        showQ();
+    }
+
+    function showQ() {
+        const q = currentSet[idx];
+        document.getElementById('progress-info').innerText = `Question ${idx + 1} of ${currentSet.length}`;
+        document.getElementById('score-info').innerText = `Score: ${score}`;
+        document.getElementById('q-text').innerText = q.q;
+        
+        const box = document.getElementById('options-box');
+        box.innerHTML = '';
+        document.getElementById('next-btn').style.display = 'none';
+
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.className = 'opt-btn';
+            btn.onclick = () => {
+                const all = document.querySelectorAll('.opt-btn');
+                all.forEach(b => b.disabled = true);
+                if (btn.innerText === q.a) {
+                    btn.classList.add('correct');
+                    score++;
+                } else {
+                    btn.classList.add('wrong');
+                    all.forEach(b => { if(b.innerText === q.a) b.classList.add('correct'); });
+                }
+                document.getElementById('next-btn').style.display = 'block';
+                document.getElementById('score-info').innerText = `Score: ${score}`;
+            };
+            box.appendChild(btn);
+        });
+    }
+
+    function nextQuestion() {
+        idx++;
+        if (idx < currentSet.length) showQ();
+        else finish();
+    }
+
+    function finish() {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        const percent = Math.round((score / currentSet.length) * 100);
+        document.getElementById('score-display').innerText = `${score} / ${currentSet.length}`;
+        document.getElementById('percent-display').innerText = `Percentage: ${percent}%`;
+        
+        if (percent === 100) document.getElementById('congrats-msg').innerText = "عاش عليك يا بطل! 🏆";
+        else if (percent >= 50) document.getElementById('congrats-msg').innerText = "Good Job! Keep it up.";
+        else document.getElementById('congrats-msg').innerText = "Keep practicing!";
+    }
+</script>
+</body>
+</html>
